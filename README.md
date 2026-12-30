@@ -25,7 +25,12 @@ pnpm start:dev
 
 La API queda en `http://localhost:3000/api`.
 
-Para cargar el dataset, abre `GET http://localhost:3000/api/seed`. **Borra los productos existentes** y carga 21 de ejemplo.
+Para cargar el dataset, abre:
+
+```bash
+GET http://localhost:3000/api/seed
+```
+**Borra los productos existentes** y carga 21 de ejemplo.
 
 ### Variables de entorno
 
