@@ -86,6 +86,7 @@ Con `w = 0` el precio pesa por completo; con `w = 1` solo importa la sostenibili
 
 - El score económico y el ahorro no consideran el formato (250 g vs. 1 kg), y el ahorro compara productos distintos de una misma categoría.
 - El dataset es de ejemplo: los códigos de barras son ficticios y los precios, referenciales.
+- La lista considera una unidad por producto. Una mejora es que el usuario indique cantidades (ej: 5 leches, 2 lentejas) y que el optimizador elija la mejor alternativa para cada una.
 
 ## Uso de IA
 
