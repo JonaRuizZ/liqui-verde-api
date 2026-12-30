@@ -16,7 +16,7 @@ NestJS, TypeScript, TypeORM, PostgreSQL (Docker Compose), `class-validator` y `p
 
 ```bash
 git clone https://github.com/JonaRuizZ/liqui-verde-api.git
-cd liqui-verde
+cd liqui-verde-api
 pnpm install
 cp .env.template .env      # PowerShell: Copy-Item .env.template .env
 docker compose up -d
@@ -25,7 +25,12 @@ pnpm start:dev
 
 La API queda en `http://localhost:3000/api`.
 
-Para cargar el dataset, abre `GET http://localhost:3000/api/seed`. **Borra los productos existentes** y carga 21 de ejemplo.
+Para cargar el dataset, desde postman:
+
+```bash
+GET http://localhost:3000/api/seed
+```
+**Borra los productos existentes** y carga 21 de ejemplo.
 
 ### Variables de entorno
 
