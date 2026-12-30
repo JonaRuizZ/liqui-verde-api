@@ -25,7 +25,7 @@ pnpm start:dev
 
 La API queda en `http://localhost:3000/api`.
 
-Para cargar el dataset, abre:
+Para cargar el dataset, desde postman:
 
 ```bash
 GET http://localhost:3000/api/seed
