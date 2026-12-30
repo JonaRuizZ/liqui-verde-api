@@ -8,14 +8,14 @@ export class OptimizerService {
   constructor(private readonly productsService: ProductsService) {}
 
   /**
-   * ALGORITMO 1: Sistema de Scoring de Sostenibilidad (0 - 100)
-   * Combina 3 ejes:
-   * - Ambiental (50%): ecoScore (A-E) + etiquetas (organico, biodegradable, reciclable)
-   * - Social (30%): origen local + comercio-justo
-   * - Económico (20%): qué tan conveniente es el precio respecto al promedio
+   * ALGORITMO 1: Scoring de sostenibilidad (0 - 100)
+   * Total = Ambiental x 0.5 + Social x 0.3 + Económico x 0.2
+   * - Ambiental: EcoScore (A=90 ... E=15, sin dato=50) + 5 por etiqueta verde
+   * - Social: 75 si es local, 35 si no; +25 comercio justo, +10 etiqueta local
+   * - Económico: 100 - precio / 100 (limitado entre 0 y 100)
    */
   calculateSustainabilityScore(product: Product) {
-    // 1. Eje Ambiental (0 - 100)
+    // Eje Ambiental
     const ecoMap: Record<string, number> = {
       A: 90,
       B: 75,
@@ -32,13 +32,13 @@ export class OptimizerService {
     if (product.labels?.includes('reciclable')) environmental += 5;
     environmental = Math.min(100, environmental);
 
-    // 2. Eje Social (0 - 100)
+    // Eje Social
     let social = product.isLocal ? 75 : 35;
     if (product.labels?.includes('comercio-justo')) social += 25;
     if (product.labels?.includes('local')) social += 10;
     social = Math.min(100, social);
 
-    // 3. Eje Económico (0 - 100) — simple: productos más accesibles puntúan más alto
+    // Eje Económico (productos más accesibles puntuan más alto)
     const economic = Math.max(
       0,
       Math.min(100, Math.round(100 - product.price / 100)),
@@ -60,15 +60,15 @@ export class OptimizerService {
   }
 
   /**
-   * ALGORITMO 2: Mochila Multi-objetivo (Greedy por ratio valor / precio)
+   * ALGORITMO 2: Mochila multi-objetivo (heurística greedy)
+   * Utilidad = Total x w + Económico x (1 - w)
+   * Ordena por ratio y agrega cada producto que quepa en el presupuesto.
    */
   async optimizeCart(dto: CreateOptimazerDto) {
     const { budget, sustainabilityWeight, categories } = dto;
 
-    // 1. Obtener todos los productos desde PostgreSQL
     let products = await this.productsService.findAll();
 
-    // 2. Filtrar por categorías si el usuario seleccionó alguna
     if (categories && categories.length > 0) {
       const normalized = categories.map((c) => c.toLowerCase());
       products = products.filter((p) =>
@@ -76,7 +76,7 @@ export class OptimizerService {
       );
     }
 
-    // 3. Calcular el "valor" multi-objetivo y el ratio valor/precio para cada producto
+    // Calcular el "valor" multi-objetivo y el ratio valor/precio para cada producto
     const evaluated = products.map((product) => {
       const score = this.calculateSustainabilityScore(product);
       const economicWeight = 1 - sustainabilityWeight;
@@ -86,8 +86,8 @@ export class OptimizerService {
         score.total * sustainabilityWeight +
         score.breakdown.economic * economicWeight;
 
-      // Qué tanto valor entrega por cada peso gastado
-      // Con 0 manda el precio y con 1 solo la sostenibilidad. En la prueba, pasar de 0 a 1 subió el score promedio de 78 a 88. Entre 0.5 y 0.7 el resultado sigue igual con tus datos.
+      // Ratio utilidad/precio: el exponente (1 - w) define cuanto pesa el precio
+      // w = 0: pesa completo. w = 1: solo importa la utilidad
       const ratio = utility / product.price ** (1 - sustainabilityWeight);
 
       return {
@@ -99,10 +99,8 @@ export class OptimizerService {
       };
     });
 
-    // 4. Ordenar de mayor a menor ratio (mejor valor por peso primero)
     evaluated.sort((a, b) => b.ratio - a.ratio);
 
-    // 5. Llenar la "mochila" sin pasarse del presupuesto
     let remainingBudget = budget;
     let totalCost = 0;
     const selectedProducts: typeof evaluated = [];
@@ -115,7 +113,7 @@ export class OptimizerService {
       }
     }
 
-    // Ahorro: diferencia con el precio promedio de cada categoría
+    // Ahorro: suma de (precio promedio de la categoría - precio elegido)
     const savings = selectedProducts.reduce((acc, item) => {
       const sameCategory = products.filter((p) => p.category === item.category);
       const average =
@@ -123,13 +121,14 @@ export class OptimizerService {
       return acc + (average - item.price);
     }, 0);
 
+    // Impacto: productos locales y con EcoScore A o B
     const impact = {
       localProducts: selectedProducts.filter((p) => p.isLocal).length,
       ecoFriendlyProducts: selectedProducts.filter((p) =>
         ['A', 'B'].includes(p.ecoScore ?? ''),
       ).length,
     };
-    
+
     const averageSustainabilityScore =
       selectedProducts.length > 0
         ? Number(
