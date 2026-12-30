@@ -15,7 +15,7 @@ NestJS, TypeScript, TypeORM, PostgreSQL (Docker Compose), `class-validator` y `p
 ## Ejecución local
 
 ```bash
-git clone <URL_DE_TU_REPOSITORIO>
+git clone https://github.com/JonaRuizZ/liqui-verde-api.git
 cd liqui-verde
 pnpm install
 cp .env.template .env      # PowerShell: Copy-Item .env.template .env
