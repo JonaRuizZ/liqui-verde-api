@@ -13,15 +13,12 @@ export class ProductsService {
 
   async findAll(query?: QueryProductDto): Promise<Product[]> {
     const search = query?.search?.trim();
-
-    // Si no hay texto de búsqueda, devuelve todos ordenados por nombre
     if (!search) {
       return this.productRepository.find({
         order: { name: 'ASC' },
       });
     }
 
-    // En TypeORM, un arreglo en "where" funciona como un OR
     return this.productRepository.find({
       where: [
         { name: ILike(`%${search}%`) },
